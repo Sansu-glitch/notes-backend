@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes App</title>
+
+
+<style>
+
+    body{
+        font-family: Arial;
+        padding: 40px;
+        background-color: #f4f4f4;
+    }
+
+    h1{
+        color: #333;
+    }
+
+    input, textarea{
+        width: 300px;
+        padding: 10px;
+        margin-top: 10px;
+        display: block;
+    }
+
+    button{
+        margin-top: 10px;
+        padding: 10px 20px;
+        cursor: pointer;
+    }
+
+    .note{
+        background: white;
+        padding: 10px;
+        margin-top: 10px;
+        width: 300px;
+        border-radius: 5px;
+    }
+
+</style>
+
+
+</head>
+
+<body>
+
+
+<h1>Notes App</h1>
+
+<input type="text" id="title" placeholder="Enter title">
+
+<textarea id="content" placeholder="Enter content"></textarea>
+
+<button onclick="createNote()" id="saveBtn">
+    Add Note
+</button>
+
+<div id="notes"></div>
+
+<script>
+
+    let editingNoteId = null;
+
+    async function createNote(){
+
+        const title = document.getElementById("title").value;
+        const content = document.getElementById("content").value;
+
+        let url = "http://127.0.0.1:8000/notes";
+        let method = "POST";
+
+        if(editingNoteId !== null){
+
+            url = `http://127.0.0.1:8000/notes/${editingNoteId}`;
+            method = "PUT";
+        }
+
+        const response = await fetch(url, {
+
+            method: method,
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                title: title,
+                content: content
+            })
+        });
+
+        const data = await response.json();
+
+        console.log(data);
+
+        document.getElementById("title").value = "";
+        document.getElementById("content").value = "";
+
+        editingNoteId = null
+
+        document.getElementById("saveBtn").innerText =
+            "Add Note";
+
+        getNotes();
+    }
+
+    async function deleteNote(id){
+
+        const response = await fetch(
+            `http://127.0.0.1:8000/notes/${id}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const data = await response.json();
+
+        console.log(data);
+
+        getNotes();
+    }
+
+    async function editNote(id){
+
+        const response = await fetch(
+            `http://127.0.0.1:8000/notes/${id}`
+        );
+
+        const note = await response.json();
+
+        document.getElementById("title").value =
+            note.title;
+
+        document.getElementById("content").value =
+            note.content;
+
+        editingNoteId = id;
+
+        document.getElementById("saveBtn").innerText =
+            "Update Note";
+    }
+
+    async function getNotes(){
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/notes"
+        );
+
+        const notes = await response.json();
+
+        const notesDiv = document.getElementById("notes");
+
+        notesDiv.innerHTML = "";
+
+        notes.forEach(note => {
+
+            notesDiv.innerHTML += `
+                <div class="note">
+
+                    <h3>${note.title}</h3>
+
+                    <p>${note.content}</p>
+
+                    <small>ID: ${note.id}</small>
+
+                    <br><br>
+
+                    <button onclick="editNote(${note.id})">
+                        Edit
+                    </button>
+
+                    <button onclick="deleteNote(${note.id})">
+                        Delete
+                    </button>
+
+                </div>
+            `;
+        });
+    }
+
+    getNotes();
+
+</script>
+
+
+</body>
+</html>
