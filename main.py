@@ -9,6 +9,10 @@ models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
+@app.get("/")
+def home():
+    return {"message":  "welecome to Notes Backend"}
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
